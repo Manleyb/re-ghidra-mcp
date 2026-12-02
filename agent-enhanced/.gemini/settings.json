@@ -40,7 +40,7 @@
     "angr-symbolic": {
       "command": "${HOME}/tools/angr-venv/bin/python",
       "args": [
-        "/home/jarvis/Desktop/Ghidramcp/scripts/angr_symbolic_mcp.py"
+        "../scripts/angr_symbolic_mcp.py"
       ],
       "timeout": 300000,
       "description": "Custom angr symbolic-execution server: find_stdin_for_output / find_argv_for_output"

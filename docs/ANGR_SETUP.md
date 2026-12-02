@@ -30,7 +30,7 @@ object holds all three servers so the model sees every tool in one session:
       "angr":    { "command": "${HOME}/tools/angr-venv/bin/python",
                    "args": ["-m", "angr.mcp"] },
     "angr-symbolic": { "command": "${HOME}/tools/angr-venv/bin/python",
-                   "args": ["<repo>/scripts/angr_symbolic_mcp.py"] }
+                   "args": ["../scripts/angr_symbolic_mcp.py"] }
     }
 
 ### Full angr toolchain = two servers
