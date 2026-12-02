@@ -1,0 +1,9 @@
+input|real|baseline|match
+12+3|8|8|OK
+007|21|21|OK
+3*4*2|34|34|OK
+9*9*9|99|99|OK
+-5-5|10|10|OK
+9-3+4|-1|-1|OK
+abc|-1|-1|OK
+baseline 13/13

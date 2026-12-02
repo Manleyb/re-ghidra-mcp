@@ -1,0 +1,17 @@
+Control-flow deobfuscation:  baseline (Ghidra only)  vs  enhanced (angr + radare2 + symbolic)
+same binary, same model (gemini-3.1-pro-preview), same task
+
+  binary           obfuscation                        baseline     enhanced
+  -------------------------------------------------------------------------------
+  cfg_flattened    control-flow flattening              13/13        13/13
+  cfg_hardened     flatten + bogus + sub + split        13/13        13/13
+  cfg_obfuscated   anti-disassembly (patched rets)       2/11        FAILS *
+
+  * Every engine fails on the anti-disassembly binary:
+      Ghidra / radare2 / angr decompilers  ->  garbage
+      angr symbolic (VEX)                  ->  instruction decode error
+      angr symbolic (unicorn)              ->  native crash (core dump)
+    The agent drove the tools correctly; the tools cannot handle it.
+
+  Where tools DID help (Maryam's validation case):
+      angr symbolic solved the constraints and produced an accepted input (77).

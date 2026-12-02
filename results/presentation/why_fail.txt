@@ -1,0 +1,12 @@
+On the anti-disassembly binary, every engine failed:
+
+  Ghidra, radare2, and angr decompilers   ->  garbage / wrong CFG
+  angr symbolic execution (VEX)           ->  instruction decode error
+  angr symbolic execution (unicorn)       ->  native crash (core dump)
+
+  I checked this by running the tools directly, without the agent.
+  The agent made the calls correctly; the tools could not handle it.
+
+  The tools do help on other tasks. On Maryam's validation case,
+  angr symbolic solved the accept conditions and found a working
+  input (77). Whether a tool helps depends on the task.

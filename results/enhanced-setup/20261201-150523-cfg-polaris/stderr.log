@@ -1,0 +1,21 @@
+Warning: tools.exclude in settings.json is deprecated and will be removed in 1.0. Migrate to Policy Engine: https://geminicli.com/docs/core/policy-engine/
+YOLO mode is enabled. All tool calls will be automatically approved.
+YOLO mode is enabled. All tool calls will be automatically approved.
+Ripgrep is not available. Falling back to GrepTool.
+[LocalAgentExecutor] Blocked call: Unauthorized tool call: 'run_shell_command' is not available to this agent.
+[LocalAgentExecutor] Blocked call: Unauthorized tool call: 'invoke_agent' is not available to this agent.
+[LocalAgentExecutor] Blocked call: Unauthorized tool call: 'run_shell_command' is not available to this agent.
+Error executing tool mcp_ghidra_get_program_info: Error: MCP tool 'get_program_info' reported an error.
+Error executing tool invoke_agent: Subagent 'shell' not found.
+Error executing tool invoke_agent: Subagent 'sandbox' not found.
+Subagent 'cli_help' failed: DOMException [AbortError]: This operation was aborted
+    at new DOMException (node:internal/per_context/domexception:76:18)
+    at AbortController.abort (node:internal/abort_controller:504:18)
+    at AbortSignal.<anonymous> (file:///home/jarvis/.nvm/versions/node/v22.23.5/lib/node_modules/@google/gemini-cli/bundle/chunk-UF44X63P.js:278878:27)
+    at [nodejs.internal.kHybridDispatch] (node:internal/event_target:843:20)
+    at AbortSignal.dispatchEvent (node:internal/event_target:776:26)
+    at runAbort (node:internal/abort_controller:486:10)
+    at abortSignal (node:internal/abort_controller:463:5)
+    at AbortController.abort (node:internal/abort_controller:505:5)
+    at triggerAbort (file:///home/jarvis/.nvm/versions/node/v22.23.5/lib/node_modules/@google/gemini-cli/bundle/gemini-AYDYW6NZ.js:14247:23)
+    at process.handleSigTerm (file:///home/jarvis/.nvm/versions/node/v22.23.5/lib/node_modules/@google/gemini-cli/bundle/gemini-AYDYW6NZ.js:14250:33)

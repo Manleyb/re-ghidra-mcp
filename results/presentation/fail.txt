@@ -1,0 +1,18 @@
+$ r2 -c 'aaa; s sym.evaluate; pdc'  cfg_obfuscated      # radare2 decompiler
+    void sym.evaluate (int64_t arg1, int64_t arg2, uint64_t arg3) {
+        rsi <<<= 0x9f      // arg2
+        r10b >>>= 0xa7
+        invalid
+        fcn.000022af (0x0, 0x56a3ffff, 0xffffffffffe88008, 0x177fef)
+        if (r9d < 0x4d23e56f) { iretd } else { invalid; return rax }
+    }
+
+$ angr: decompile evaluate
+    ValueError: Decompilation must work on normalized function graphs.
+
+$ angr: symbolic execution (VEX engine)
+    SimIRSBNoDecodeError: IR decoding error at 0x402487
+
+$ angr: symbolic execution (unicorn engine)
+    python: sim_unicorn.cpp:2108: Assertion `false &&
+      "read more bytes than expected"' failed.   Aborted (core dumped)

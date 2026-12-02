@@ -1,0 +1,16 @@
+bryce@re:~/Desktop/Ghidramcp/agent-enhanced$ gemini mcp list
+
+  ghidra         (stdio)  - Connected
+  radare2        (stdio)  - Connected        r2pm -r r2mcp
+  angr           (stdio)  - Connected        python -m angr.mcp
+  angr-symbolic  (stdio)  - Connected        angr_symbolic_mcp.py
+
+# The run log (not the model's summary) records 43 tool responses,
+# including angr_load_binary, angr_get_cfg, angr_decompile, and
+# angr-symbolic_find_argv (8 times).
+
+  angr_load_binary reported sha256 : 7675d6d6...b81d415f9
+  the real file's sha256           : 7675d6d6...b81d415f9   (match)
+
+# A made-up answer cannot produce the file's real sha256, so angr
+# read the actual binary and returned the result to the agent.

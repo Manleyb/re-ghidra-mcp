@@ -1,0 +1,69 @@
+{
+  "$schema": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/schemas/settings.schema.json",
+  "model": {
+    "name": "gemini-3.1-pro-preview"
+  },
+  "security": {
+    "auth": {
+      "selectedType": "vertex-ai",
+      "enforcedType": "vertex-ai"
+    }
+  },
+  "mcpServers": {
+    "ghidra": {
+      "command": "${HOME}/ghidramcp/venv/bin/ghidra-mcp",
+      "args": [
+        "--ghidra-server",
+        "http://127.0.0.1:8080/"
+      ],
+      "timeout": 120000,
+      "description": "LaurieWired GhidraMCP 2.0.0 bridge (GUI mode, plugin on port 8080)"
+    },
+    "radare2": {
+      "command": "r2pm",
+      "args": [
+        "-r",
+        "r2mcp"
+      ],
+      "timeout": 120000,
+      "description": "radare2 MCP (r2mcp) - run after: export PATH=$HOME/.local/bin:$PATH"
+    },
+    "angr": {
+      "command": "${HOME}/tools/angr-venv/bin/python",
+      "args": [
+        "-m",
+        "angr.mcp"
+      ],
+      "timeout": 180000,
+      "description": "Official angr MCP server (stdio): CFG, decompiler, basic blocks, call graph"
+    },
+    "angr-symbolic": {
+      "command": "${HOME}/tools/angr-venv/bin/python",
+      "args": [
+        "/home/jarvis/Desktop/Ghidramcp/scripts/angr_symbolic_mcp.py"
+      ],
+      "timeout": 300000,
+      "description": "Custom angr symbolic-execution server: find_stdin_for_output / find_argv_for_output"
+    }
+  },
+  "tools": {
+    "exclude": [
+      "run_shell_command",
+      "read_file",
+      "read_many_files",
+      "write_file",
+      "replace",
+      "glob",
+      "grep_search",
+      "list_directory",
+      "google_web_search",
+      "web_fetch",
+      "save_memory",
+      "get_internal_docs",
+      "activate_skill"
+    ]
+  },
+  "privacy": {
+    "usageStatisticsEnabled": false
+  }
+}

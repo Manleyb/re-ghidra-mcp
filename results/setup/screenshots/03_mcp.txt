@@ -1,0 +1,4 @@
+bryce@re:~/Desktop/Ghidramcp/agent$ gemini mcp list
+
+Configured MCP servers:
+✓ ghidra: /home/jarvis/ghidramcp/venv/bin/ghidra-mcp --ghidra-server http://127.0.0.1:8080/ (stdio) - Connected

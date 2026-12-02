@@ -19,3 +19,6 @@ __pycache__/
 .venv/
 .vscode/
 .idea/
+
+# editor/office lock files
+.~lock.*#

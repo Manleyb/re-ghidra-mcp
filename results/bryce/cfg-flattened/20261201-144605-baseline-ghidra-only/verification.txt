@@ -1,0 +1,17 @@
+input | real | baseline | match
+---|---|---|---
+12+3 | 8 | 8 | OK
+5*2 | 14 | 14 | OK
+-7 | 7 | 7 | OK
+9-3+4 | -1 | -1 | OK
+#hi#8 | 8 | 8 | OK
+007 | 21 | 21 | OK
+3*4*2 | 34 | 34 | OK
+<empty> | 0 | 0 | OK
+1+2+3 | 6 | 6 | OK
+9*9*9 | 99 | 99 | OK
+-5-5 | 10 | 10 | OK
+abc | -1 | -1 | OK
+x | -1 | -1 | OK
+
+baseline (Ghidra MCP only) matches real on 13/13

@@ -1,0 +1,1 @@
+Using ONLY the angr MCP tools (names starting mcp_angr_), load the binary at /home/jarvis/Desktop/Ghidramcp/cases/bryce/bin/demo/cfg_flattened, list its functions, and get the control-flow graph of the function named evaluate. Report how many basic blocks evaluate has and name every angr tool you called.

@@ -1,0 +1,9 @@
+Same binaries, same model (gemini-3.1-pro-preview), same task.
+
+  binary           obfuscation                        baseline     enhanced
+  -------------------------------------------------------------------------------
+  cfg_flattened    control-flow flattening              13/13        13/13
+  cfg_hardened     flatten + bogus + sub + split        13/13        13/13
+  cfg_obfuscated   anti-disassembly (patched rets)       2/11        fails
+
+  baseline: Ghidra MCP only.    enhanced: Ghidra + radare2 + angr + symbolic.
