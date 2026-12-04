@@ -56,15 +56,26 @@ Notes:
   user-locally: `git clone --depth 1 https://github.com/radareorg/radare2 ~/tools/radare2
   && ~/tools/radare2/sys/user.sh`, then `r2pm -Uci r2mcp`.
 
-Before launching Gemini:
+Launch with the wrapper (sets PATH + env, applies the sandbox policy, runs from
+`agent-enhanced/`):
 
-    export PATH="$HOME/.local/bin:$PATH"
+    ./scripts/run_enhanced.sh              # interactive
+    ./scripts/run_enhanced.sh -p "..."     # headless / scripted
 
-Launch from the enhanced-agent directory:
+Then run `/mcp list` and confirm all four show Ready.
 
-    cd agent-enhanced && gemini
+### Sandbox policy (important)
+On Gemini CLI 0.70+ the `tools.exclude` list in settings.json is **deprecated and does
+not actually restrict tools** — `run_shell_command` still runs and can escape the
+workspace. The real mechanism is the **Policy Engine**. `scripts/run_enhanced.sh` passes
+`agent-enhanced/policies/enhanced-sandbox.toml` via `--admin-policy`, which **denies shell
+and web tools** so the agent can only use the MCP RE servers. This is per-invocation
+(no global change to your machine). Verified: in a clean run the agent made **0**
+`run_shell_command` calls and recovered a flattened+hardened binary using only radare2 +
+angr (behavioral check: 16/16 inputs matched the real binary).
 
-Then run `/mcp list` and confirm all three show Ready.
+If you launch `gemini` directly instead of the wrapper, add
+`--admin-policy policies/enhanced-sandbox.toml` yourself, or the shell tool is live.
 
 ## 3. angr MCP tools (20)
 load_binary, list_projects, close_project, list_functions, get_function_info,

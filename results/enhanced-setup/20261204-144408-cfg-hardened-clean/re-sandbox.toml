@@ -1,0 +1,15 @@
+# Per-invocation sandbox for the enhanced RE agent (passed via --admin-policy).
+# Deny = tool is completely removed from the model's memory, overrides yolo.
+# Goal: agent may ONLY use the MCP RE servers (ghidra/radare2/angr); no shell, no web.
+
+[[rule]]
+toolName = "run_shell_command"
+decision = "deny"
+priority = 900
+denyMessage = "Shell is disabled: use the MCP reverse-engineering tools only."
+
+[[rule]]
+toolName = ["web_fetch", "google_web_search"]
+decision = "deny"
+priority = 900
+denyMessage = "External lookups are disabled for this experiment."

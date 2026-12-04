@@ -1,0 +1,30 @@
+# Enhanced-agent sandbox policy (Gemini CLI Policy Engine).
+#
+# WHY THIS EXISTS:
+#   The `tools.exclude` list in settings.json is DEPRECATED in Gemini CLI 0.70+ and
+#   does NOT actually restrict tools -- read_file/grep/glob/run_shell_command all still
+#   run, and under `--approval-mode yolo` the agent can shell out and escape the
+#   workspace. The Policy Engine is the real mechanism: a `deny` rule removes a tool
+#   from the model entirely and outranks yolo's "allow all".
+#
+# HOW IT'S USED:
+#   Passed per-invocation via `--admin-policy` (see scripts/run_enhanced.sh). This makes
+#   no global change to anyone's machine -- it only applies to that one run.
+#   Workspace-tier policies (.gemini/policies/) are currently non-functional upstream
+#   (google-gemini/gemini-cli#18186), which is why we pass it as an admin policy instead.
+#
+# EFFECT:
+#   The enhanced agent can ONLY use the MCP reverse-engineering servers
+#   (ghidra / radare2 / angr / angr-symbolic). No shell, no web.
+
+[[rule]]
+toolName = "run_shell_command"
+decision = "deny"
+priority = 900
+denyMessage = "Shell is disabled: use the MCP reverse-engineering tools only."
+
+[[rule]]
+toolName = ["web_fetch", "google_web_search"]
+decision = "deny"
+priority = 900
+denyMessage = "External lookups are disabled for this experiment."
