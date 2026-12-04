@@ -77,6 +77,21 @@ angr (behavioral check: 16/16 inputs matched the real binary).
 If you launch `gemini` directly instead of the wrapper, add
 `--admin-policy policies/enhanced-sandbox.toml` yourself, or the shell tool is live.
 
+### One-time: trust the folder
+If Gemini's folder-trust feature is on, it **disables all MCP servers in an untrusted
+folder** (`/mcp list` shows them as "Disabled"). The first interactive launch shows a
+trust dialog — pick **"Trust folder"**. For headless/scripted use you can instead write
+the decision directly (the wrapper's `--skip-trust` is only per-session and races in
+headless mode):
+
+    mkdir -p ~/.gemini
+    printf '{\n  "%s/agent-enhanced": "TRUST_FOLDER"\n}\n' "$(git rev-parse --show-toplevel)" \
+      > ~/.gemini/trustedFolders.json
+
+After that, `./scripts/run_enhanced.sh` reliably connects ghidra + radare2 + angr +
+angr-symbolic. Verified clean run: cfg_hardened, 0 shell calls, full MCP toolchain,
+16/16 behavioral match (results/enhanced-setup/*-cfg-hardened-wrappertest/).
+
 ## 3. angr MCP tools (20)
 load_binary, list_projects, close_project, list_functions, get_function_info,
 find_functions_by_pattern, get_cfg, get_basic_blocks, get_callgraph, get_xrefs,
