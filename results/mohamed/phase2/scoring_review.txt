@@ -1,0 +1,346 @@
+
+=================================================================
+case01 — A-ghidra
+=================================================================
+
+Based on the analysis of the stripped binary using Ghidra MCP tools, here are the findings regarding the core application-specific logic.
+
+### 1. Function Identification
+By examining the strings in the binary, I located the command-line usage string (`Usage: %s <int> <int> <int>\n`) at address `00102004`. Finding cross-references to this string revealed the command-line parsing wrapper (`main`) at `0010122c`. Tracing the function calls made by `main` identified the **main application-specific logic function** at address **`001011c9`** (`FUN_001011c9`).
+
+### 2. Function Analysis: `FUN_001011c9`
+
+*   **Likely Purpose:** 
+    The function acts as a decision tree or state classifier. It validates three inputs and applies a series of hardcoded thresholds to classify the input combination into a specific discrete state or an error code.
+*   **Parameters:**
+    *   `param_1` (int): A primary numeric value.
+    *   `param_2` (int): A secondary numeric value.
+    *   `param_3` (int): A boolean flag. 
+*   **Decision Logic:**
+    1.  **Validation Check:** It first verifies that `param_1` is $\ge 0$, `param_2` is $\ge 0$, and `param_3` is strictly `0` or `1`. If this fails, it branches to an error state.
+    2.  **Primary Threshold:** If valid, it checks a composite condition: `(param_1 < 5)` AND `(param_1 < 3 OR param_2 > 10)`.
+    3.  **Secondary Threshold:** If the primary threshold is met, it further checks if `(param_1 < 2)` OR `(param_3 != 0)`. 
+*   **Return Values:**
+    *   `-1` (`0xffffffff`): Returned when initial input validation fails.
+    *   `0`: Returned when the secondary threshold condition is true.
+    *   `1`: Returned when the primary threshold is met, but the secondary condition is false.
+    *   `2`: Returned when the primary threshold condition fails outright.
+
+### 3. Suggested Name & Comments
+*   **Suggested Name:** `classify_inputs` or `evaluate_decision_tree`
+*   **Suggested Comments:**
+    1.  `// Validate inputs: arg1 and arg2 must be non-negative, arg3 must be a boolean (0 or 1)`
+        *   *Evidence:* The initial conditional statement `if (((param_1 < 0) || (param_2 < 0)) || ((param_3 != 0 && (param_3 != 1))))`.
+    2.  `// Return error code -1 for invalid arguments`
+        *   *Evidence:* The assignment `uVar1 = 0xffffffff;` immediately following the validation failure branch, which the wrapper prints as `-1`.
+
+### 4. Verified Findings vs. Assumptions
+
+**Verified Findings:**
+*   The application requires three integer arguments, parsed by `strtol` in the wrapper.
+*   The core logic resides at `001011c9` and takes exactly three integer arguments.
+*   The function returns a finite set of integer codes (`-1`, `0`, `1`, `2`), which are directly printed to `stdout` by the wrapper via `printf("%d\n", ...)`.
+*   The branching explicitly checks for values `< 0` and explicitly forces the third parameter to be evaluated as `0` or `1`.
+
+**Assumptions:**
+*   Because `param_3` is strictly validated against `0` and `1`, I am assuming it is intended to be used conceptually as a boolean flag.
+*   Because the return values are discrete and sequential (`0`, `1`, `2`) accompanied by a `-1` error code, I am assuming the function's purpose is classification/state-determination rather than an arbitrary mathematical calculation.
+
+---
+**MCP Tools Called:**
+1. `mcp_ghidra_get_program_info`
+2. `mcp_ghidra_search_functions_by_name`
+3. `mcp_ghidra_list_strings`
+4. `mcp_ghidra_get_xrefs_to`
+5. `mcp_ghidra_get_function_calls`
+6. `mcp_ghidra_decompile_function_by_address`
+
+
+=================================================================
+case01 — B-angr
+=================================================================
+
+Based on the analysis of the stripped binary in Ghidra, here is the breakdown of the application-specific logic function.
+
+### Verified Findings
+
+**1. Identification of the Core Function**
+*   **CLI Wrapper:** The function at `0010122c` acts as `main`. It expects exactly 3 command-line arguments, parses them into integers using `strtol`, bounds them between `-100000` and `100000`, and passes them to `FUN_001011c9`.
+*   **Core Application Logic:** The function `FUN_001011c9` at address `001011c9` is the main application-specific logic function that evaluates the parsed inputs.
+
+**2. Parameters**
+The function `FUN_001011c9` takes three 32-bit signed integers:
+*   `param_1`: Checked against thresholds `0`, `2`, `3`, and `5`.
+*   `param_2`: Checked against thresholds `0` and `10`.
+*   `param_3`: Strictly validated to be a boolean value (`0` or `1`).
+
+**3. Decision Logic**
+The function operates as a decision tree, evaluating the parameters to return a specific state:
+*   **Input Validation:** If `param_1 < 0`, `param_2 < 0`, or `param_3 ∉ {0, 1}`, it immediately aborts the logic and returns `-1`.
+*   **Branch 0:** Returns `0` if inputs are valid AND:
+    *   `param_1 < 2` (regardless of `param_2` or `param_3`).
+    *   OR `param_1 ∈ {2, 3, 4}` AND `param_3 == 1` (Note: if `param_1` is 3 or 4, `param_2` must also be `> 10`).
+*   **Branch 1:** Returns `1` if inputs are valid AND `param_3 == 0`, AND either:
+    *   `param_1 == 2`.
+    *   OR `param_1 ∈ {3, 4}` AND `param_2 > 10`.
+*   **Branch 2 (Fallback):** Returns `2` for all other valid inputs (e.g., if `param_1 >= 5`, or if `param_1 ∈ {3, 4}` while `param_2 <= 10`).
+
+**4. Return Values**
+*   `-1` (`0xffffffff`): Error / Invalid Input.
+*   `0`, `1`, `2`: Success states/categories based on the decision boundaries. 
+
+### Assumptions
+
+*   **Function Purpose:** Since there are absolutely no domain-specific strings in the binary (verified by dumping all strings), I assume this function is an abstract business-rules evaluator, a pricing/tier calculator, or simply an artificial coverage test case designed to branch based on specific numeric conditions. It classifies an entity described by three attributes into one of three valid categories (`0`, `1`, or `2`).
+*   **Parameter Meanings:** 
+    *   `param_1` likely represents a primary scalar metric like "years", "quantity", or "level" (as it scales through 0, 2, 3, and 5).
+    *   `param_2` likely represents a secondary metric or score (used as a tie-breaker `> 10` when `param_1` is borderline).
+    *   `param_3` acts as a strict boolean flag (e.g., "is_member", "is_vip", "has_penalty").
+
+### Suggested Name and Code Comments
+
+**Suggested Function Name:** `evaluate_business_rules` (or `classify_entity`)
+
+**Suggested Code Comments:**
+1.  *At the beginning of the function (address `001011d6`):*
+    ```c
+    // Input Validation: Ensure metrics are non-negative and param_3 is a strict boolean flag (0 or 1); returns -1 on error.
+    ```
+2.  *Before the inner `if` block (address `00101201`):*
+    ```c
+    // Tier assignment: If the primary metric is < 2 or the boolean flag is set, assign Tier 0. Otherwise, assign Tier 1 (requires param_2 > 10 if param_1 is 3 or 4).
+    ```
+
+### MCP Tools Called
+*   `mcp_ghidra_get_program_info`
+*   `mcp_ghidra_list_functions`
+*   `mcp_ghidra_decompile_function_by_address` (Called on `001010e0` / `entry`)
+*   `mcp_ghidra_decompile_function_by_address` (Called on `0010122c` / CLI Wrapper `main`)
+*   `mcp_ghidra_decompile_function_by_address` (Called on `001011c9` / Application Logic)
+*   `mcp_ghidra_list_strings`
+
+
+=================================================================
+case01 — C-radare2
+=================================================================
+
+Based on the analysis of the stripped binary using Ghidra MCP tools, here are the findings regarding the main application-specific logic function.
+
+### 1. Identification of the Main Logic Function
+The main application-specific logic function is located at address **`001011c9`** (auto-named `FUN_001011c9` by Ghidra).
+
+* **Trace Evidence:** The ELF entry point (`001010e0`) passes `FUN_0010122c` to `__libc_start_main`, identifying it as the `main` function. Decompiling `FUN_0010122c` reveals it acts as a command-line wrapper: it enforces an argument count of 3, parses the arguments into integers using `strtol`, bounds-checks them (between -100,000 and 100,000), and passes them directly to `FUN_001011c9`. The return value of `FUN_001011c9` is then printed to `stdout`.
+
+### 2. Purpose, Parameters, Decision Logic, and Return Values
+* **Likely Purpose:** The function implements a deterministic decision tree or state evaluator. Given the generic binary name (`case01`), the lack of domain-specific strings, and the arbitrary numeric thresholds, this is highly likely a synthetic test case (e.g., designed for testing branch coverage, symbolic execution, or reverse engineering tools) rather than a real-world business application.
+* **Parameters:**
+  * `param_1` (int): A primary category, level, or state.
+  * `param_2` (int): A secondary metric or threshold (e.g., a count or age).
+  * `param_3` (int): A boolean flag.
+* **Decision Logic & Return Values:**
+  * **Input Validation:** If `param_1 < 0`, `param_2 < 0`, or `param_3` is anything other than `0` or `1`, the function immediately returns `-1` (`0xffffffff`).
+  * **Branch 1:** If `param_1 < 5` AND (`param_1 < 3` OR `param_2 > 10`):
+    * It returns `0` if `param_1 < 2` OR `param_3 != 0` (flag is true).
+    * It returns `1` otherwise.
+  * **Branch 2:** For all other valid inputs, it returns `2`.
+
+### 3. Suggested Name and Code Comments
+* **Suggested Name:** `evaluate_decision_tree` (or `calculate_status_code`)
+* **Suggested Comments:**
+  1. `/* Validate inputs: param_1 and param_2 must be non-negative; param_3 must be boolean (0 or 1). Returns -1 on error. */`
+     * **Evidence:** The initial condition `if (((param_1 < 0) || (param_2 < 0)) || ((param_3 != 0 && (param_3 != 1))))` which returns `0xffffffff`.
+  2. `/* Evaluate primary category (param_1 < 5) and secondary threshold (param_2 > 10) to determine status code 0, 1, or 2. */`
+     * **Evidence:** The branching logic `else if ((param_1 < 5) && ((param_1 < 3 || (10 < param_2))))` that routes the execution to return `0`, `1`, or `2`.
+
+### 4. Verified Findings vs. Assumptions
+* **Verified Findings:**
+  * The CLI wrapper requires exactly 3 command-line arguments.
+  * Arguments are parsed as base-10 integers and bounded between -100,000 and 100,000.
+  * The core logic function takes 3 integer parameters.
+  * The function returns exactly `-1`, `0`, `1`, or `2` based on strict mathematical and boolean conditions evaluated against the inputs.
+* **Assumptions:**
+  * The binary is a synthetic test case (crackme/evaluator) rather than a functional real-world utility, inferred from the arbitrary nature of the numeric thresholds and the absence of meaningful strings.
+  * `param_3` is intended to be a strict boolean flag, inferred from the rigid `param_3 != 0 && param_3 != 1` validation check.
+
+### 5. MCP Tools Called
+To perform this analysis without modifying the project or accessing source code, the following read-only tools were utilized:
+* `mcp_ghidra_get_program_info` (to identify the binary format and entry points)
+* `mcp_ghidra_list_functions` (to search for standard `main` or `__libc_start_main`)
+* `mcp_ghidra_get_xrefs_to` (to trace `__libc_start_main` back to the `entry` wrapper)
+* `mcp_ghidra_decompile_function_by_address` (called 3 times to decompile `entry`, `main`, and the target logic function)
+* `mcp_ghidra_list_strings` (to check for domain-specific context)
+* `mcp_ghidra_list_imports` (to understand external dependencies)
+
+
+=================================================================
+case02 — A-ghidra
+=================================================================
+
+Based on the analysis of the stripped binary using the provided read-only MCP tools, here are the findings regarding the main application-specific logic function.
+
+### Identified Main Logic Function
+The primary application logic resides in the function located at address **`001011c9`** (decompiled as `FUN_001011c9`).
+
+### Verified Findings
+
+*   **Execution Flow Context:** The binary uses a command-line wrapper at `00101336` (likely `main`), which requires exactly 4 arguments (`argc == 5`). It parses these arguments as integers using a wrapper around `strtol` (at `00101283`) and passes them into `FUN_001011c9`. Finally, it prints the integer result of this function to `stdout`.
+*   **Parameters:** `FUN_001011c9` takes four 32-bit integer parameters.
+*   **Input Validation:** The function starts by validating its arguments:
+    *   `param_1` and `param_2` must be non-negative (`>= 0`).
+    *   `param_3` and `param_4` must be strictly boolean values (`0` or `1`).
+*   **Decision Logic (Scoring Mechanism):** If validation passes, the function calculates a cumulative score (starting at 0) through a series of conditional checks:
+    *   **`param_1`:** Adds `0` points if `< 2`, adds `2` points if `2` or `3`, adds `4` points if `>= 4`.
+    *   **`param_2`:** Adds `2` points if `< 10`, adds `1` point if `10` to `29`, adds `0` points if `>= 30`.
+    *   **`param_3`:** Adds `2` points if it is `0` (false).
+    *   **`param_4`:** If it is `1` (true), it adds `3` points to the score. Furthermore, if `param_4` is `1` **and** `param_1` is `>= 2`, an override condition is triggered.
+*   **Return Values:** 
+    *   Returns `-1` (`0xffffffff`) if the input validation fails.
+    *   Returns `0` if the final score is `< 3`.
+    *   Returns `1` if the final score is between `3` and `6` (inclusive).
+    *   Returns `2` if the final score is `>= 7` **or** if the override condition (`param_4 == 1` and `param_1 >= 2`) is met.
+
+### Assumptions
+
+*   **Function Purpose:** The logic closely resembles a **risk assessment, triage algorithm, or classification system**. The return values (`0`, `1`, `2`) likely represent a categorical severity level, tier, or risk category (e.g., Low, Medium, High).
+*   **Parameter Semantics:** 
+    *   `param_1` and `param_2` represent continuous or count-based metrics (e.g., number of past incidents, age, days active) that increment the risk score at specific tiered thresholds.
+    *   `param_3` likely represents a mitigating factor; because a value of `0` (absence of the factor) adds points to the score, its presence (`1`) acts to keep the risk score lower.
+    *   `param_4` acts as a critical aggravating flag or severe violation. Its presence inherently bumps the risk significantly (+3 points), and if combined with a moderate/high value in `param_1`, it bypasses the scoring completely to force the maximum risk output (`2`).
+
+### Suggested Naming and Comments
+
+**Suggested Function Name:** `calculate_risk_score` (or `evaluate_tier`)
+
+**Suggested Code Comments:**
+1.  **At the validation block (address `001011d6`):**
+    `// Validate inputs: param_1 and param_2 must be non-negative; param_3 and param_4 must be boolean (0 or 1). Returns -1 on invalid input.`
+    *Evidence:* The binary explicitly checks `(param_1 < 0) || (param_2 < 0) || (param_3 != 0 && param_3 != 1)` and returns `0xffffffff`.
+2.  **At the `param_4` scoring and override block (address `0010123f`):**
+    `// If param_4 is true, add 3 to risk score. Additionally, if param_1 is also >= 2, override the threshold checks and immediately return the maximum risk level (2).`
+    *Evidence:* The decompiler shows the condition `(param_4 == 0) || (local_c = local_c + 3, param_1 < 2)`. If `param_4 == 1` and `param_1 >= 2`, this branch fails entirely and drops into the `else` block returning `2`.
+
+### MCP Tools Called
+*   `mcp_ghidra_get_program_info`
+*   `mcp_ghidra_list_strings`
+*   `mcp_ghidra_get_xrefs_to` (used to trace the usage of the `"Expected four integer arguments\n"` string)
+*   `mcp_ghidra_decompile_function_by_address` (called 3 times to analyze the CLI wrapper, the parsing helper, and the main logic function `001011c9`)
+
+
+=================================================================
+case02 — B-angr
+=================================================================
+
+Based on an analysis using the available Ghidra MCP tools, here are the findings regarding the stripped binary:
+
+### 1. Main Application-Specific Logic Function
+- **Address**: `001011c9` (currently labeled `FUN_001011c9` by Ghidra).
+- **Context**: The `main` wrapper (`FUN_00101336`) parses four CLI arguments into integers, then passes them directly to `FUN_001011c9`, printing its return value to standard output.
+
+### 2. Function Analysis
+#### Parameters
+The function takes four 32-bit integer arguments:
+- `param_1`: An integer metric.
+- `param_2`: An integer metric.
+- `param_3`: A boolean flag (0 or 1).
+- `param_4`: A boolean flag (0 or 1).
+
+#### Decision Logic
+1. **Input Validation**: 
+   The function first checks bounds: `param_1` and `param_2` must be `>= 0`, and `param_3` and `param_4` must strictly be `0` or `1`. If any check fails, it returns `-1`.
+2. **Score Accumulation** (using an internal counter `local_c` initialized to `0`):
+   - **`param_1`**: Adds `0` points if `< 2`; `2` points if `2` or `3`; `4` points if `>= 4`.
+   - **`param_2`**: Adds `2` points if `< 10`; `1` point if `10-29`; `0` points if `>= 30`.
+   - **`param_3`**: Adds `2` points if `0` (false); `0` points if `1` (true).
+   - **`param_4`**: Adds `3` points if `1` (true).
+3. **Immediate Override/Escalation**:
+   Implemented via a C short-circuit and comma operator (`if ((param_4 == 0) || (local_c = local_c + 3, param_1 < 2))`). If `param_4` is `1` (true) AND `param_1` is `>= 2`, it bypasses the rest of the evaluation and immediately jumps to returning `2`.
+4. **Final Categorization**:
+   If not overridden, it maps the accumulated score (`local_c`) to a return value:
+   - Score `< 3` ➔ Returns `0`
+   - Score `3` to `6` ➔ Returns `1`
+   - Score `>= 7` ➔ Returns `2`
+
+#### Return Values
+- `0xffffffff` (-1): Input validation failed.
+- `0`, `1`, or `2`: The resulting evaluated classification tier.
+
+#### Likely Purpose
+*(Assumption)*: Based on the point-accumulation mechanics and tier-based return values, this function implements a **rule-based scoring system, risk assessment algorithm, or triage classifier**. It evaluates an entity's risk or priority level (0 = Low, 1 = Medium, 2 = High) based on scalar metrics (like age or incident count) and boolean flags (like "has verification" or "high-risk indicator"). 
+
+### 3. Suggested Name
+`calculate_risk_category` or `evaluate_scoring_rules`
+
+### 4. Suggested Code Comments
+1. Near the start of the scoring logic (`if (param_1 < 4)...`):
+   ```c
+   /* Accumulate points based on param_1: 0 pts for <2, 2 pts for 2-3, 4 pts for 4+ */
+   ```
+2. Near the `param_4` short-circuit evaluation (`if ((param_4 == 0) || ...)`):
+   ```c
+   /* Immediate escalation: assign highest category (2) if param_4 is true and param_1 is >= 2 */
+   ```
+
+### 5. Verified Findings vs. Assumptions
+**Verified Findings (Evidence cited from the binary)**:
+- **Location**: `001011c9` is the logic function, proved by `main` passing the variables parsed by `FUN_00101283` directly into it.
+- **Validation bounds**: Explicitly implemented in the decompilation `if ((((param_1 < 0) || (param_2 < 0)) || ((param_3 != 0 && (param_3 != 1)))) || ((param_4 != 0 && (param_4 != 1))))`.
+- **Score accumulation thresholds**: Extracted directly from the assembly/decompilation conditional bins (e.g., `if (param_2 < 10) { local_c = local_c + 2; } else if (param_2 < 0x1e) { local_c = local_c + 1; }`).
+- **Immediate escalation behavior**: Caused by the `param_1 < 2` check triggering the `else { uVar1 = 2; }` branch.
+- **Category boundaries**: Derived from `if (local_c < 7) { if (local_c < 3) { uVar1 = 0; } else { uVar1 = 1; } } else { uVar1 = 2; }`.
+
+**Assumptions**:
+- **Domain interpretation**: Labeling the return values `0, 1, 2` as "Low, Medium, High" and classifying the algorithm as a "risk/triage" system is a human semantic assumption based on the mathematical structure (higher points = higher tier, plus an escalation trigger). 
+
+### 6. MCP Tools Called
+1. `mcp_ghidra_get_program_info`
+2. `mcp_ghidra_list_functions`
+3. `mcp_ghidra_list_strings`
+4. `mcp_ghidra_disassemble_function` (to analyze the binary's `entry` point)
+5. `mcp_ghidra_decompile_function_by_address` (Called on `00101336` to identify the `main` wrapper logic)
+6. `mcp_ghidra_decompile_function_by_address` (Called on `001011c9` to extract the main logic function)
+
+
+=================================================================
+case02 — C-radare2
+=================================================================
+
+Based on the analysis of the stripped binary in Ghidra using the MCP tools, here are the details of the main application-specific logic function:
+
+### **Verified Findings**
+*   **Main Logic Function:** The core application logic resides in the function located at address `001011c9` (assigned an autogenerated name like `FUN_001011c9`). It is called directly by the CLI wrapper function (`FUN_00101336` at `00101336`), which was identified by cross-referencing the error string `"Expected four integer arguments\n"`.
+*   **Parameters:** The function accepts exactly four integer arguments (passed from `argv[1]` to `argv[4]`).
+    *   `param_1` and `param_2` must be non-negative integers (`>= 0`).
+    *   `param_3` and `param_4` must be strictly `0` or `1` (functioning as booleans).
+*   **Decision Logic:** 
+    1.  **Validation:** The function first checks if the input parameters meet the constraints. If not, it immediately returns `-1` (`0xffffffff`).
+    2.  **Scoring System:** It initializes a local accumulator (`local_c`) to `0` and adds weights based on the parameters:
+        *   `param_1` ranges: adds `0` (if `< 2`), `2` (if `2` or `3`), or `4` (if `>= 4`).
+        *   `param_2` ranges: adds `2` (if `< 10`), `1` (if `10` to `29`), or `0` (if `>= 30`).
+        *   `param_3`: adds `2` to the score if it evaluates to `0` (false).
+        *   `param_4`: if it is `1` (true), it unconditionally adds `3` to the score.
+    3.  **Short-Circuit Evaluation:** If `param_4` is `1` and `param_1` is `>= 2`, the evaluation terminates early, and the function bypasses further score checks to immediately return `2`.
+*   **Return Values:** The function outputs an integer representing a categorized result based on the final score.
+    *   `0`: Final score is `< 3`
+    *   `1`: Final score is `>= 3` and `< 7`
+    *   `2`: Final score is `>= 7` (or triggered by the short-circuit condition above).
+    *   `-1`: Invalid input arguments.
+
+### **Assumptions**
+*   **Purpose:** The function appears to implement a **risk assessment, triage, or classification algorithm**. The parameters likely correspond to real-world characteristics (e.g., age bracket, medical metrics, or financial indicators), and the return values represent discrete severity or risk levels (e.g., `0` = Low Risk, `1` = Medium Risk, `2` = High Risk, `-1` = Error).
+*   The exact domain of the parameters cannot be definitively known without the source code, but the thresholds (like `10` and `30` for `param_2`, and boolean flags for `param_3`/`param_4`) strongly indicate a weighted decision tree often used in business or medical logic.
+
+### **Suggested Name**
+`CalculateRiskScore` (or `DetermineRiskCategory`)
+
+### **Suggested Code Comments**
+1.  **Validation Block:**
+    `// Returns -1 for invalid inputs; params 3 and 4 are strictly treated as boolean flags.`
+2.  **Short-Circuit / Final Evaluation Block:**
+    `// Immediate high-risk classification (returns 2) if flag 4 is set and feature 1 is >= 2; otherwise evaluates final score.`
+
+### **MCP Tools Called**
+*   `mcp_ghidra_get_program_info` (to gather binary architecture/format)
+*   `mcp_ghidra_list_strings` (to find application-specific error messages)
+*   `mcp_ghidra_get_xrefs_to` (to trace the usage of the "Expected four integer arguments\n" string back to `main`)
+*   `mcp_ghidra_decompile_function_by_address` (decompiled `main` at `00101336` and the core logic function at `001011c9`)
+

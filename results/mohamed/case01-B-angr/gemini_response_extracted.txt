@@ -1,0 +1,58 @@
+Based on the analysis of the stripped binary in Ghidra, here is the breakdown of the application-specific logic function.
+
+### Verified Findings
+
+**1. Identification of the Core Function**
+*   **CLI Wrapper:** The function at `0010122c` acts as `main`. It expects exactly 3 command-line arguments, parses them into integers using `strtol`, bounds them between `-100000` and `100000`, and passes them to `FUN_001011c9`.
+*   **Core Application Logic:** The function `FUN_001011c9` at address `001011c9` is the main application-specific logic function that evaluates the parsed inputs.
+
+**2. Parameters**
+The function `FUN_001011c9` takes three 32-bit signed integers:
+*   `param_1`: Checked against thresholds `0`, `2`, `3`, and `5`.
+*   `param_2`: Checked against thresholds `0` and `10`.
+*   `param_3`: Strictly validated to be a boolean value (`0` or `1`).
+
+**3. Decision Logic**
+The function operates as a decision tree, evaluating the parameters to return a specific state:
+*   **Input Validation:** If `param_1 < 0`, `param_2 < 0`, or `param_3 ∉ {0, 1}`, it immediately aborts the logic and returns `-1`.
+*   **Branch 0:** Returns `0` if inputs are valid AND:
+    *   `param_1 < 2` (regardless of `param_2` or `param_3`).
+    *   OR `param_1 ∈ {2, 3, 4}` AND `param_3 == 1` (Note: if `param_1` is 3 or 4, `param_2` must also be `> 10`).
+*   **Branch 1:** Returns `1` if inputs are valid AND `param_3 == 0`, AND either:
+    *   `param_1 == 2`.
+    *   OR `param_1 ∈ {3, 4}` AND `param_2 > 10`.
+*   **Branch 2 (Fallback):** Returns `2` for all other valid inputs (e.g., if `param_1 >= 5`, or if `param_1 ∈ {3, 4}` while `param_2 <= 10`).
+
+**4. Return Values**
+*   `-1` (`0xffffffff`): Error / Invalid Input.
+*   `0`, `1`, `2`: Success states/categories based on the decision boundaries. 
+
+### Assumptions
+
+*   **Function Purpose:** Since there are absolutely no domain-specific strings in the binary (verified by dumping all strings), I assume this function is an abstract business-rules evaluator, a pricing/tier calculator, or simply an artificial coverage test case designed to branch based on specific numeric conditions. It classifies an entity described by three attributes into one of three valid categories (`0`, `1`, or `2`).
+*   **Parameter Meanings:** 
+    *   `param_1` likely represents a primary scalar metric like "years", "quantity", or "level" (as it scales through 0, 2, 3, and 5).
+    *   `param_2` likely represents a secondary metric or score (used as a tie-breaker `> 10` when `param_1` is borderline).
+    *   `param_3` acts as a strict boolean flag (e.g., "is_member", "is_vip", "has_penalty").
+
+### Suggested Name and Code Comments
+
+**Suggested Function Name:** `evaluate_business_rules` (or `classify_entity`)
+
+**Suggested Code Comments:**
+1.  *At the beginning of the function (address `001011d6`):*
+    ```c
+    // Input Validation: Ensure metrics are non-negative and param_3 is a strict boolean flag (0 or 1); returns -1 on error.
+    ```
+2.  *Before the inner `if` block (address `00101201`):*
+    ```c
+    // Tier assignment: If the primary metric is < 2 or the boolean flag is set, assign Tier 0. Otherwise, assign Tier 1 (requires param_2 > 10 if param_1 is 3 or 4).
+    ```
+
+### MCP Tools Called
+*   `mcp_ghidra_get_program_info`
+*   `mcp_ghidra_list_functions`
+*   `mcp_ghidra_decompile_function_by_address` (Called on `001010e0` / `entry`)
+*   `mcp_ghidra_decompile_function_by_address` (Called on `0010122c` / CLI Wrapper `main`)
+*   `mcp_ghidra_decompile_function_by_address` (Called on `001011c9` / Application Logic)
+*   `mcp_ghidra_list_strings`

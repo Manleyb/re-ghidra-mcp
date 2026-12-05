@@ -1,0 +1,48 @@
+Based on the analysis of the stripped binary using the provided read-only MCP tools, here are the findings regarding the main application-specific logic function.
+
+### Identified Main Logic Function
+The primary application logic resides in the function located at address **`001011c9`** (decompiled as `FUN_001011c9`).
+
+### Verified Findings
+
+*   **Execution Flow Context:** The binary uses a command-line wrapper at `00101336` (likely `main`), which requires exactly 4 arguments (`argc == 5`). It parses these arguments as integers using a wrapper around `strtol` (at `00101283`) and passes them into `FUN_001011c9`. Finally, it prints the integer result of this function to `stdout`.
+*   **Parameters:** `FUN_001011c9` takes four 32-bit integer parameters.
+*   **Input Validation:** The function starts by validating its arguments:
+    *   `param_1` and `param_2` must be non-negative (`>= 0`).
+    *   `param_3` and `param_4` must be strictly boolean values (`0` or `1`).
+*   **Decision Logic (Scoring Mechanism):** If validation passes, the function calculates a cumulative score (starting at 0) through a series of conditional checks:
+    *   **`param_1`:** Adds `0` points if `< 2`, adds `2` points if `2` or `3`, adds `4` points if `>= 4`.
+    *   **`param_2`:** Adds `2` points if `< 10`, adds `1` point if `10` to `29`, adds `0` points if `>= 30`.
+    *   **`param_3`:** Adds `2` points if it is `0` (false).
+    *   **`param_4`:** If it is `1` (true), it adds `3` points to the score. Furthermore, if `param_4` is `1` **and** `param_1` is `>= 2`, an override condition is triggered.
+*   **Return Values:** 
+    *   Returns `-1` (`0xffffffff`) if the input validation fails.
+    *   Returns `0` if the final score is `< 3`.
+    *   Returns `1` if the final score is between `3` and `6` (inclusive).
+    *   Returns `2` if the final score is `>= 7` **or** if the override condition (`param_4 == 1` and `param_1 >= 2`) is met.
+
+### Assumptions
+
+*   **Function Purpose:** The logic closely resembles a **risk assessment, triage algorithm, or classification system**. The return values (`0`, `1`, `2`) likely represent a categorical severity level, tier, or risk category (e.g., Low, Medium, High).
+*   **Parameter Semantics:** 
+    *   `param_1` and `param_2` represent continuous or count-based metrics (e.g., number of past incidents, age, days active) that increment the risk score at specific tiered thresholds.
+    *   `param_3` likely represents a mitigating factor; because a value of `0` (absence of the factor) adds points to the score, its presence (`1`) acts to keep the risk score lower.
+    *   `param_4` acts as a critical aggravating flag or severe violation. Its presence inherently bumps the risk significantly (+3 points), and if combined with a moderate/high value in `param_1`, it bypasses the scoring completely to force the maximum risk output (`2`).
+
+### Suggested Naming and Comments
+
+**Suggested Function Name:** `calculate_risk_score` (or `evaluate_tier`)
+
+**Suggested Code Comments:**
+1.  **At the validation block (address `001011d6`):**
+    `// Validate inputs: param_1 and param_2 must be non-negative; param_3 and param_4 must be boolean (0 or 1). Returns -1 on invalid input.`
+    *Evidence:* The binary explicitly checks `(param_1 < 0) || (param_2 < 0) || (param_3 != 0 && param_3 != 1)` and returns `0xffffffff`.
+2.  **At the `param_4` scoring and override block (address `0010123f`):**
+    `// If param_4 is true, add 3 to risk score. Additionally, if param_1 is also >= 2, override the threshold checks and immediately return the maximum risk level (2).`
+    *Evidence:* The decompiler shows the condition `(param_4 == 0) || (local_c = local_c + 3, param_1 < 2)`. If `param_4 == 1` and `param_1 >= 2`, this branch fails entirely and drops into the `else` block returning `2`.
+
+### MCP Tools Called
+*   `mcp_ghidra_get_program_info`
+*   `mcp_ghidra_list_strings`
+*   `mcp_ghidra_get_xrefs_to` (used to trace the usage of the `"Expected four integer arguments\n"` string)
+*   `mcp_ghidra_decompile_function_by_address` (called 3 times to analyze the CLI wrapper, the parsing helper, and the main logic function `001011c9`)

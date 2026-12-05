@@ -1,0 +1,7 @@
+Analyze the stripped binary currently open in Ghidra. Identify the main application-specific logic function, excluding the command-line parsing wrapper.
+
+Explain the function's likely purpose, parameters, decision logic, and return values. Suggest a meaningful name and two useful code comments, citing evidence from the binary.
+
+Use available read-only MCP tools. Do not access original source code, ground-truth files, or previous results. Do not modify the Ghidra project.
+
+Clearly separate verified findings from assumptions. List the MCP tools actually called.
