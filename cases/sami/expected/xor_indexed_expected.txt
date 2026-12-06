@@ -1,0 +1,16 @@
+Test Case: xor_indexed
+
+Obfuscation method:
+Index-dependent XOR
+
+Key schedule:
+0x20 + index
+
+Original plaintext:
+HIDDEN42
+
+Expected runtime output:
+Decoded: HIDDEN42
+
+Verification:
+The plaintext "HIDDEN42" should not appear directly in the compiled binary's strings output.

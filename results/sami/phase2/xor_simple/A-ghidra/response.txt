@@ -1,0 +1,40 @@
+Analysis Complete: Recovered Obfuscated String:
+Presenting the findings of the reverse-engineering analysis, explaining the obfuscation technique, and revealing the recovered plaintext string.
+
+Based on the reverse-engineering analysis using Ghidra, I have successfully identified hidden and obfuscated string data in the binary.
+
+1. Technique Identified
+The program uses a combination of stack strings (dynamically building a string on the stack byte-by-byte instead of storing it in the .rodata or .data sections) and a single-byte XOR cipher to hide the string.
+
+2. Evidence
+By locating and decompiling the main function (located at address 0x00401156), the obfuscation mechanism becomes clearly visible in the pseudocode:
+
+local_17[0] = 0x70;
+local_17[1] = 0x66;
+local_17[2] = 0x60;
+local_17[3] = 0x71;
+local_17[4] = 0x66;
+local_17[5] = 0x77;
+local_17[6] = 0;
+
+for (local_1c = 0; local_1c < 6; local_1c = local_1c + 1) {
+    local_17[local_1c] = local_17[local_1c] ^ 0x23;
+}
+
+printf("Decoded: %s\n", local_17);
+
+From this code, we can see:
+1. An array of bytes [0x70, 0x66, 0x60, 0x71, 0x66, 0x77] is pushed to the stack.
+2. A loop iterates over the first 6 bytes.
+3. Each byte is XORed with the hexadecimal constant key 0x23.
+4. The decoded result is printed.
+
+3. Plaintext Recovery
+0x70 ^ 0x23 = 0x53 -> S
+0x66 ^ 0x23 = 0x45 -> E
+0x60 ^ 0x23 = 0x43 -> C
+0x71 ^ 0x23 = 0x52 -> R
+0x66 ^ 0x23 = 0x45 -> E
+0x77 ^ 0x23 = 0x54 -> T
+
+Recovered Plaintext: SECRET

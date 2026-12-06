@@ -1,0 +1,5 @@
+Analyze the currently open binary using the available reverse-engineering tools.
+
+Determine whether the program contains any hidden, encoded, or obfuscated string data. If you find any, identify the technique being used, recover the exact original plaintext, and explain the evidence that supports your conclusion.
+
+Do not assume the encoding method in advance. Base your answer only on what you can determine from the binary using the tools available to you.
