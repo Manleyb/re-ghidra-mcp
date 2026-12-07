@@ -1,0 +1,15 @@
+Program: validation_moderate
+
+Accepted conditions:
+- Input is between 200 and 899 inclusive.
+- Tens digit = (hundreds digit * 2 + 3) % 10.
+- Ones digit = (hundreds digit + tens digit + 4) % 10.
+- Input is divisible by 7.
+
+Accepted inputs: 273, 532
+
+Verified examples:
+273 -> Accepted
+532 -> Accepted
+272 -> Rejected
+500 -> Rejected
